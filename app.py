@@ -1,23 +1,38 @@
-from flask import Flask, render_template, request, redirect
-import sqlite3
+from flask import Flask, render_template, request, redirect, jsonify
+import os
+import psycopg2
+from psycopg2.extras import RealDictCursor
 
 app = Flask(__name__)
 
-# ---------- DATABASE FUNCTION ----------
+# ================= DATABASE CONNECTION =================
 def get_db_connection():
-    conn = sqlite3.connect("components.db")
-    conn.row_factory = sqlite3.Row
+    DATABASE_URL = os.environ.get("DATABASE_URL")
+
+    conn = psycopg2.connect(
+        DATABASE_URL,
+        cursor_factory=RealDictCursor,
+        sslmode="require"
+    )
     return conn
 
-# ---------- HOME: SHOW COMPONENTS ----------
+
+# ================= HOME =================
 @app.route("/")
 def index():
     conn = get_db_connection()
-    components = conn.execute("SELECT * FROM components").fetchall()
+    cur = conn.cursor()
+
+    cur.execute("SELECT * FROM components ORDER BY id DESC")
+    components = cur.fetchall()
+
+    cur.close()
     conn.close()
+
     return render_template("index.html", components=components)
 
-# ---------- ADD COMPONENT ----------
+
+# ================= ADD COMPONENT =================
 @app.route("/add", methods=["GET", "POST"])
 def add_component():
     if request.method == "POST":
@@ -27,30 +42,30 @@ def add_component():
         quantity = request.form["quantity"]
 
         conn = get_db_connection()
-        conn.execute(
-            "INSERT INTO components (name, type, value, quantity) VALUES (?, ?, ?, ?)",
-            (name, ctype, value, quantity),
+        cur = conn.cursor()
+
+        cur.execute(
+            """
+            INSERT INTO components (name, type, value, quantity)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (name, ctype, value, quantity)
         )
+
         conn.commit()
+        cur.close()
         conn.close()
 
         return redirect("/")
 
     return render_template("add.html")
 
-@app.route("/delete/<int:id>")
-def delete_component(id):
-    conn = get_db_connection()
-    conn.execute("DELETE FROM components WHERE id = ?", (id,))
-    conn.commit()
-    conn.close()
-    return redirect("/")
 
-# ---------- EDIT COMPONENT ----------
+# ================= EDIT COMPONENT =================
 @app.route("/edit/<int:id>", methods=["GET", "POST"])
 def edit_component(id):
     conn = get_db_connection()
-    component = conn.execute("SELECT * FROM components WHERE id = ?", (id,)).fetchone()
+    cur = conn.cursor()
 
     if request.method == "POST":
         name = request.form["name"]
@@ -58,69 +73,46 @@ def edit_component(id):
         value = request.form["value"]
         quantity = request.form["quantity"]
 
-        conn.execute(
-            "UPDATE components SET name = ?, type = ?, value = ?, quantity = ? WHERE id = ?",
-            (name, ctype, value, quantity, id),
+        cur.execute(
+            """
+            UPDATE components
+            SET name=%s, type=%s, value=%s, quantity=%s
+            WHERE id=%s
+            """,
+            (name, ctype, value, quantity, id)
         )
+
         conn.commit()
+        cur.close()
         conn.close()
+
         return redirect("/")
 
+    cur.execute("SELECT * FROM components WHERE id=%s", (id,))
+    component = cur.fetchone()
+
+    cur.close()
     conn.close()
+
     return render_template("edit.html", component=component)
 
-@app.route("/calculator", methods=["GET", "POST"])
-def calculator():
-    result = None
 
-    if request.method == "POST":
-        vs = float(request.form["vs"])
-        vf = float(request.form["vf"])
-        current = float(request.form["current"]) / 1000  # mA → A
+# ================= DELETE COMPONENT =================
+@app.route("/delete/<int:id>")
+def delete_component(id):
+    conn = get_db_connection()
+    cur = conn.cursor()
 
-        resistance = (vs - vf) / current
-        result = round(resistance, 2)
+    cur.execute("DELETE FROM components WHERE id=%s", (id,))
+    conn.commit()
 
-    return render_template("calculator.html", result=result)
+    cur.close()
+    conn.close()
+
+    return redirect("/")
 
 
-@app.route("/resistor", methods=["GET", "POST"])
-def resistor_calculator():
-    result = None
-
-    color_codes = {
-        "black": 0,
-        "brown": 1,
-        "red": 2,
-        "orange": 3,
-        "yellow": 4,
-        "green": 5,
-        "blue": 6,
-        "violet": 7,
-        "grey": 8,
-        "white": 9,
-    }
-
-    multipliers = {
-        "black": 1,
-        "brown": 10,
-        "red": 100,
-        "orange": 1000,
-        "yellow": 10000,
-        "green": 100000,
-        "blue": 1000000,
-    }
-
-    if request.method == "POST":
-        b1 = request.form["band1"]
-        b2 = request.form["band2"]
-        mul = request.form["multiplier"]
-
-        value = (color_codes[b1] * 10 + color_codes[b2]) * multipliers[mul]
-        result = value
-
-    return render_template("resistor.html", result=result)
-
+# ================= LED CALCULATOR API =================
 @app.route("/api/led", methods=["POST"])
 def led_api():
     data = request.get_json()
@@ -130,7 +122,11 @@ def led_api():
     current = float(data["current"]) / 1000  # mA → A
 
     resistance = (vs - vf) / current
-    return {"result": round(resistance, 2)}
+
+    return jsonify({"result": round(resistance, 2)})
+
+
+# ================= RESISTOR CALCULATOR API =================
 @app.route("/api/resistor", methods=["POST"])
 def resistor_api():
     data = request.get_json()
@@ -151,16 +147,15 @@ def resistor_api():
 
     value = (color_codes[b1] * 10 + color_codes[b2]) * multipliers[mul]
 
-    return {"result": value}
+    return jsonify({"result": value})
+
+
+# ================= TOOLS PAGE =================
 @app.route("/tools")
 def tools():
     return render_template("tools.html")
 
 
-
-# ---------- MAIN ----------
+# ================= MAIN =================
 if __name__ == "__main__":
     app.run()
-
-
-
