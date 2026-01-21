@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>LED Resistor Calculator</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    >
+    <link
+  href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+  rel="stylesheet"
+>
+
+</head>
+
+<body class="bg-light">
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/">
+      <i class="bi bi-cpu"></i> Electronics Inventory
+    </a>
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="container my-5">
+
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            <!-- Card -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+
+                    <h3 class="card-title text-center mb-4">
+                        💡 LED Series Resistor Calculator
+                    </h3>
+
+                    <form id="ledForm">
+                        <div class="mb-3">
+                            <label class="form-label">Supply Voltage (V)</label>
+                            <input type="number" step="0.1"
+                                   id="vs"
+                                   class="form-control"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">LED Forward Voltage (V)</label>
+                            <input type="number" step="0.1"
+                                   id="vf"
+                                   class="form-control"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">LED Current (mA)</label>
+                            <input type="number" step="1"
+                                   id="current"
+                                   class="form-control"
+                                   required>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success">
+                                Calculate
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Result -->
+                    <div class="text-center mt-4">
+                        <h5 id="result"></h5>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <a href="/" class="text-decoration-none">← Back to Inventory</a>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- LIVE LED CALCULATOR JS -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("ledForm");
+    const resultBox = document.getElementById("result");
+
+    if (!form) return;
+
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        const vs = document.getElementById("vs").value;
+        const vf = document.getElementById("vf").value;
+        const current = document.getElementById("current").value;
+
+        const response = await fetch("/api/led", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ vs, vf, current }),
+        });
+
+        const data = await response.json();
+
+        resultBox.innerHTML =
+          `Required Resistor: <span class="text-success fw-bold">${data.result} Ω</span>`;
+    });
+});
+</script>
+
+</body>
+</html>

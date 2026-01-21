@@ -1,0 +1,25 @@
+/* ===== Resistor Visual ONLY ===== */
+
+.resistor {
+  width: 260px;
+  height: 50px;
+  background: #e0c097;
+  border-radius: 25px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  box-shadow: inset 0 0 8px rgba(0,0,0,0.2);
+}
+
+.band {
+  width: 18px;
+  height: 100%;
+  background: black;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.band.multiplier {
+  height: 110%;
+}

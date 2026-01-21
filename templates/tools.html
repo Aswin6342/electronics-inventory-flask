@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Electronics Tools</title>
+
+  <!-- Bootstrap CSS -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+
+  <!-- Bootstrap Icons -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    rel="stylesheet"
+  >
+
+  <!-- Custom CSS (ONLY for resistor visual) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="bg-light">
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="/">
+      <i class="bi bi-cpu"></i> Electronics Inventory
+    </a>
+  </div>
+</nav>
+
+<div class="container my-5">
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+
+      <h3 class="text-center mb-4">
+        <i class="bi bi-tools"></i> Electronics Tools
+      </h3>
+
+      <!-- ================= TABS ================= -->
+      <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link active"
+            id="led-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#ledTab"
+            type="button"
+            role="tab"
+          >
+            <i class="bi bi-lightbulb"></i> LED Calculator
+          </button>
+        </li>
+
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            id="resistor-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#resistorTab"
+            type="button"
+            role="tab"
+          >
+            <i class="bi bi-palette"></i> Resistor Calculator
+          </button>
+        </li>
+      </ul>
+
+      <!-- ================= TAB CONTENT ================= -->
+      <div class="tab-content">
+
+        <!-- ========= LED TAB ========= -->
+        <div
+          class="tab-pane fade show active"
+          id="ledTab"
+          role="tabpanel"
+          aria-labelledby="led-tab"
+        >
+
+          <form id="ledForm">
+            <div class="mb-3">
+              <label class="form-label">Supply Voltage (V)</label>
+              <input type="number" step="0.1" id="vs" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">LED Forward Voltage (V)</label>
+              <input type="number" step="0.1" id="vf" class="form-control" required>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">LED Current (mA)</label>
+              <input type="number" step="1" id="current" class="form-control" required>
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-success">
+                <i class="bi bi-calculator"></i> Calculate
+              </button>
+            </div>
+          </form>
+
+          <h5 class="text-center mt-3" id="ledResult"></h5>
+        </div>
+
+        <!-- ========= RESISTOR TAB ========= -->
+        <div
+          class="tab-pane fade"
+          id="resistorTab"
+          role="tabpanel"
+          aria-labelledby="resistor-tab"
+        >
+
+          <!-- Visual Resistor -->
+          <div class="resistor my-4 mx-auto">
+            <div class="band" id="band1Color"></div>
+            <div class="band" id="band2Color"></div>
+            <div class="band multiplier" id="bandMulColor"></div>
+          </div>
+
+          <form id="resistorForm">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <select id="band1" class="form-select" required>
+                  <option value="">Band 1</option>
+                  <option>black</option><option>brown</option><option>red</option>
+                  <option>orange</option><option>yellow</option><option>green</option>
+                  <option>blue</option><option>violet</option><option>grey</option><option>white</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <select id="band2" class="form-select" required>
+                  <option value="">Band 2</option>
+                  <option>black</option><option>brown</option><option>red</option>
+                  <option>orange</option><option>yellow</option><option>green</option>
+                  <option>blue</option><option>violet</option><option>grey</option><option>white</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <select id="multiplier" class="form-select" required>
+                  <option value="">Multiplier</option>
+                  <option>black</option><option>brown</option><option>red</option>
+                  <option>orange</option><option>yellow</option>
+                  <option>green</option><option>blue</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="d-grid mt-3">
+              <button type="submit" class="btn btn-warning fw-bold">
+                <i class="bi bi-calculator"></i> Calculate
+              </button>
+            </div>
+          </form>
+
+          <h5 class="text-center mt-3" id="resResult"></h5>
+        </div>
+
+      </div>
+
+      <div class="text-center mt-4">
+        <a href="/" class="text-decoration-none">← Back to Inventory</a>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Bootstrap JS (REQUIRED for tabs) -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- ================= LIVE JS ================= -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  /* LED Calculator */
+  document.getElementById("ledForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const vs = document.getElementById("vs").value;
+    const vf = document.getElementById("vf").value;
+    const current = document.getElementById("current").value;
+
+    const response = await fetch("/api/led", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vs, vf, current })
+    });
+
+    const data = await response.json();
+
+    document.getElementById("ledResult").innerHTML =
+      `Resistor: <span class="text-success fw-bold">${data.result} Ω</span>`;
+  });
+
+  /* Resistor Calculator + Visual */
+  const b1 = document.getElementById("band1");
+  const b2 = document.getElementById("band2");
+  const bm = document.getElementById("multiplier");
+
+  const v1 = document.getElementById("band1Color");
+  const v2 = document.getElementById("band2Color");
+  const vm = document.getElementById("bandMulColor");
+
+  function updateBands() {
+    v1.style.backgroundColor = b1.value || "black";
+    v2.style.backgroundColor = b2.value || "black";
+    vm.style.backgroundColor = bm.value || "black";
+  }
+
+  b1.addEventListener("change", updateBands);
+  b2.addEventListener("change", updateBands);
+  bm.addEventListener("change", updateBands);
+
+  document.getElementById("resistorForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const response = await fetch("/api/resistor", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        band1: b1.value,
+        band2: b2.value,
+        multiplier: bm.value
+      })
+    });
+
+    const data = await response.json();
+
+    document.getElementById("resResult").innerHTML =
+      `Value: <span class="text-success fw-bold">${data.result} Ω</span>`;
+  });
+
+});
+</script>
+
+</body>
+</html>
